@@ -31,6 +31,17 @@
   --nav-h:   64px;
   --app-max: 1440px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --z-side-tools: 470;
+  --z-toolbar: 460;
+  --z-search: 430;
+  --z-nav-card: 420;
+  --z-info-bar: 420;
+  --z-track-card: 430;
+  --z-ruler: 430;
+  --z-pin-sheet: 550;
+  --z-floating-nav: 260;
+  --z-map-perm: 450;
 }
 
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -344,16 +355,7 @@ html,body{
 }
 #screen-map.active{display:flex}
 
-.map-toolbar{
-  position:absolute;top:16px;right:12px;left:auto;z-index:460;
-  display:flex;align-items:flex-end;justify-content:flex-end;gap:10px;pointer-events:none;
-  flex-wrap:wrap;
-}
-.map-tool-group{
-  display:flex;gap:8px;flex-wrap:wrap;max-width:min(72vw,520px);pointer-events:auto;
-  align-items:center;
-}
-.map-tool-group.secondary{justify-content:flex-end;margin-left:auto}
+
 .map-icon-btn{
   display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:46px;min-height:42px;
   background:rgba(7,10,7,.88);border:1px solid rgba(57,255,106,.18);color:var(--muted);
@@ -368,7 +370,7 @@ html,body{
 .map-locate-btn{border-color:var(--accent2);color:var(--accent2)}
 .map-ruler-btn.active-layer{border-color:#00c4ff;color:#00c4ff;background:rgba(0,196,255,.08)}
 .map-ruler-output{
-  position:absolute;bottom:128px;left:50%;transform:translateX(-50%);z-index:430;width:auto;max-width:min(calc(100% - 32px),360px);
+  position:absolute;bottom:clamp(90px,calc(128px + var(--safe-bottom)),160px);left:50%;transform:translateX(-50%);z-index:430;width:auto;max-width:min(calc(100% - 32px),360px);
   font-family:var(--mono);font-size:10px;color:var(--accent2);letter-spacing:1px;text-align:center;
   padding:8px 14px;border:1px solid rgba(57,255,106,.14);border-radius:999px;background:rgba(5,7,4,.88);
   backdrop-filter:blur(10px);
@@ -476,11 +478,32 @@ html,body{
 
 /* ── MAP LAYERS & COORDS BAR ── */
 .map-layers-coords{
-  position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:430;
+  position:absolute;top:clamp(8px,calc(12px + var(--safe-top)),20px);left:50%;transform:translateX(-50%);z-index:430;
   width:min(calc(100% - 32px),500px);display:flex;flex-direction:column;gap:8px;
 }
-.map-layers-group{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;}
+.map-layers-group{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;position:relative;}
 .map-layers-group button{padding:7px 10px;font-size:8px;border-radius:8px;min-width:50px}
+/* ── LAYER SWITCHER DROPDOWN ── */
+.layer-switcher-dropdown{
+  display:none;position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:999;
+  min-width:200px;background:rgba(7,10,7,.97);border:1px solid rgba(57,255,106,.24);border-radius:14px;
+  box-shadow:0 16px 36px rgba(0,0,0,.34);backdrop-filter:blur(10px);overflow:hidden;padding:6px 0;
+}
+.layer-switcher-dropdown.open{display:block}
+.layer-switcher-item{
+  display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;transition:background .15s;
+  font-family:var(--mono);font-size:11px;color:var(--text);letter-spacing:.4px;white-space:nowrap;
+}
+.layer-switcher-item:hover{background:rgba(57,255,106,.08)}
+.layer-switcher-item.active{color:var(--accent);text-shadow:var(--glow)}
+.layer-switcher-item .ls-icon{font-size:16px;width:20px;text-align:center;flex-shrink:0}
+.layer-switcher-item .ls-label{flex:1}
+.layer-switcher-item .ls-check{font-size:14px;color:var(--accent);width:20px;text-align:center;flex-shrink:0}
+.layer-switcher-item .ls-toggle{
+  font-size:9px;padding:3px 8px;border-radius:999px;border:1px solid var(--accent2);
+  color:var(--accent2);background:rgba(0,201,167,.12);text-transform:uppercase;letter-spacing:.5px;
+}
+.layer-switcher-divider{height:1px;background:var(--border2);margin:4px 12px}
 .map-search-bar{
   display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;
 }
@@ -507,10 +530,9 @@ html,body{
 .map-coords-value{font-size:11px;color:var(--accent2);word-break:break-word}
 /* Left vertical tool column */
 .map-side-tools{
-  position:absolute;left:12px;top:50%;transform:translateY(-50%);z-index:470;display:flex;flex-direction:column;gap:8px;pointer-events:auto;
+  position:absolute;left:12px;top:clamp(120px,calc(130px + var(--safe-top)),150px);z-index:var(--z-side-tools);display:flex;flex-direction:column;gap:8px;pointer-events:auto;
 }
 .map-side-tools .map-icon-btn{min-width:48px;padding:10px 12px;border-radius:10px;display:flex;align-items:center;gap:8px}
-
 #screen-map.sidebar-open .map-layers-coords{left:50%}
 
 @media(min-width:768px){
@@ -521,7 +543,7 @@ html,body{
 
 /* ── MAP INFO BAR ── */
 .map-info-bar{
-  display:none;position:absolute;left:12px;right:12px;bottom:92px;z-index:420;
+  display:none;position:absolute;left:12px;right:12px;bottom:clamp(80px,calc(96px + var(--safe-bottom)),130px);z-index:420;
   background:rgba(5,7,4,.95);border:1px solid rgba(57,255,106,.16);border-radius:18px;
   padding:10px 12px;flex-wrap:wrap;gap:8px;overflow-x:auto;backdrop-filter:blur(12px);
   box-shadow:0 14px 30px rgba(0,0,0,.28);
@@ -532,7 +554,7 @@ html,body{
 .mib-val{font-family:var(--mono);font-size:clamp(12px,1.15vw,13px);color:var(--accent);line-height:1.5;overflow-wrap:anywhere}
 .mib-val.secondary{color:var(--accent2);font-size:clamp(11px,1.05vw,12px)}
 .map-nav-card{
-  position:absolute;left:50%;transform:translateX(-50%);right:auto;top:auto;bottom:92px;width:calc(100% - 32px);max-width:620px;z-index:420;
+  position:absolute;left:50%;transform:translateX(-50%);right:auto;top:auto;bottom:clamp(80px,calc(96px + var(--safe-bottom)),130px);width:calc(100% - 32px);max-width:620px;z-index:420;
   background:rgba(7,10,7,.95);border:1px solid rgba(57,255,106,.16);border-radius:18px;
   box-shadow:0 14px 30px rgba(0,0,0,.28);padding:10px;display:none;touch-action:manipulation;
   backdrop-filter:blur(12px)
@@ -561,7 +583,7 @@ html,body{
 .map-nav-btn.start{background:rgba(57,255,106,.1);border:1px solid var(--accent);color:var(--accent)}
 .map-nav-btn.end{background:rgba(0,201,167,.08);border:1px solid var(--accent2);color:var(--accent2)}
 .track-control-card{
-  position:absolute;left:72px;top:72px;z-index:430;width:min(320px,calc(100% - 96px));
+  position:absolute;left:72px;top:clamp(60px,calc(72px + var(--safe-top)),90px);z-index:430;width:min(320px,calc(100% - 96px));
   background:rgba(7,10,7,.94);border:1px solid rgba(57,255,106,.22);border-radius:12px;
   padding:10px;box-shadow:0 12px 30px rgba(0,0,0,.35);display:none;
 }
@@ -579,7 +601,7 @@ html,body{
 
 /* ── HISTORY / PIN PANEL (bottom sheet on small screens, sidebar on larger screens) ── */
 .pin-sheet{
-  position:fixed;left:12px;right:12px;bottom:12px;
+  position:fixed;left:12px;right:12px;bottom:calc(12px + var(--safe-bottom));
   background:var(--panel);border:1px solid rgba(57,255,106,.16);border-radius:18px;
   max-height:46vh;min-height:220px;z-index:550;display:none;flex-direction:column;
   width:auto;max-width:calc(100% - 24px);backdrop-filter:blur(10px);
@@ -914,9 +936,6 @@ html,body{
 @media(min-width:600px){
   .result-grid{grid-template-columns:1fr 1fr}
   .dms-row{grid-template-columns:1fr 1fr 1.2fr}
-  .map-toolbar{flex-wrap:wrap}
-  .map-tool-group{max-width:calc(50% - 10px)}
-  .map-tool-group.secondary{margin-left:0;flex-basis:100%;margin-top:4px}
 }
 
 @media(max-width:420px){
@@ -945,12 +964,11 @@ html,body{
   .map-btn-icon{font-size:14px}
   .mib-item{min-width:calc(50% - 8px);flex-basis:calc(50% - 8px)}
   .map-nav-card{right:8px;bottom:calc(12px + var(--nav-h) + var(--safe-bottom));width:clamp(140px,45vw,170px)}
-  .map-side-tools{left:8px;top:8px;gap:6px}
+  .map-side-tools{left:8px;top:clamp(110px,calc(120px + var(--safe-top)),140px);gap:6px}
   .map-side-tools .map-icon-btn{min-width:auto;padding:10px 10px;font-size:9px;justify-content:center}
+  .map-side-tools-right{right:8px;top:clamp(110px,calc(120px + var(--safe-top)),140px);gap:6px}
   .map-ruler-output{bottom:128px;font-size:9px}
   .map-info-bar{bottom:80px;left:8px;right:8px}
-  .map-side-tools{left:8px;top:50%;transform:translateY(-50%);gap:6px}
-  .map-side-tools .map-icon-btn{min-width:auto;padding:10px 10px;font-size:9px;justify-content:center}
   .pin-sheet{left:8px;right:8px;bottom:calc(12px + var(--nav-h) + var(--safe-bottom));max-height:50vh;min-height:180px;border-radius:16px;display:none;transform:translateY(100%)}
   .pin-sheet.open{display:flex;transform:translateY(0)}
 }
@@ -1179,23 +1197,31 @@ html,body{
             aria-label="Search grid reference, decimal coordinates, or DMS coordinates">
           <button class="map-search-btn" type="button" onclick="searchMapPoint()">Search</button>
         </div>
-        <div class="map-search-hint">Try 201515 · -2.241068, 30.191546 · 2°14'27.9"S 30°11'29.6"E</div>
-        <div class="map-layers-group">
-          <button class="map-icon-btn" id="btn-layer-osm" onclick="setLayer('osm')" title="Street map">
-            <span class="map-btn-icon">🗺</span><span class="map-btn-text">Street</span>
-          </button>
-          <button class="map-icon-btn active-layer" id="btn-layer-sat" onclick="setLayer('sat')" title="Satellite map">
-            <span class="map-btn-icon">🛰</span><span class="map-btn-text">Sat</span>
-          </button>
-          <button class="map-icon-btn" id="btn-layer-topo" onclick="setLayer('topo')" title="Topographic map">
-            <span class="map-btn-icon">▦</span><span class="map-btn-text">Topo</span>
-          </button>
-          <button class="map-icon-btn" id="btn-grid-toggle" onclick="toggleGridLines()" title="Toggle grid overlay">
-            <span class="map-btn-icon">#</span><span class="map-btn-text">Grid On</span>
-          </button>
+<div class="map-search-hint">Try 201515 · -2.241068, 30.191546 · 2°14'27.9"S 30°11'29.6"E</div>
+        <div class="map-layers-group" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;position:relative;">
+          <div style="position:relative;display:inline-flex">
+            <button class="map-icon-btn" id="btn-layer-switcher" onclick="toggleLayerSwitcher()" title="Switch map layers">
+              <span class="map-btn-icon">🗺</span><span class="map-btn-text">Layer</span>
+            </button>
+            <div class="layer-switcher-dropdown" id="layer-switcher-dropdown">
+              <div class="layer-switcher-item" data-layer="sat" onclick="setLayer('sat')">
+                <span class="ls-icon">🛰</span><span class="ls-label">Satellite</span><span class="ls-check" id="ls-check-sat">✓</span>
+              </div>
+              <div class="layer-switcher-item" data-layer="osm" onclick="setLayer('osm')">
+                <span class="ls-icon">🗺</span><span class="ls-label">OpenStreetMap</span><span class="ls-check" id="ls-check-osm"></span>
+              </div>
+              <div class="layer-switcher-item" data-layer="topo" onclick="setLayer('topo')">
+                <span class="ls-icon">⛰</span><span class="ls-label">Topographic</span><span class="ls-check" id="ls-check-topo"></span>
+              </div>
+              <div class="layer-switcher-divider"></div>
+              <div class="layer-switcher-item" onclick="toggleGridLines()">
+                <span class="ls-icon">⊞</span><span class="ls-label">Grid Lines</span><span class="ls-toggle" id="ls-grid-toggle">On</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-      <!-- Left vertical tool column (non-overlapping) -->
+<!-- Left vertical tool column (non-overlapping) -->
       <div class="map-side-tools" id="map-side-tools" aria-hidden="false">
         <button class="map-icon-btn" onclick="fitSheet()" title="Fit active sheet">
           <span class="map-btn-icon">⌖</span><span class="map-btn-text">Sheet</span>
@@ -1223,6 +1249,7 @@ html,body{
         </button>
 
       </div>
+      <!-- Right side tool column (non-overlapping) -->
 
       <!-- Permission hint (appears when location is blocked) -->
       <div id="map-perm-hint" style="position:absolute;left:14px;bottom:14px;z-index:450;display:none;padding:8px 10px;border-radius:10px;background:rgba(7,10,7,.95);border:1px solid rgba(255,183,48,.18);color:#ffb830;font-family:var(--mono);font-size:11px;letter-spacing:.6px">
@@ -1230,9 +1257,7 @@ html,body{
         <button id="map-perm-action" style="margin-left:8px;padding:6px 8px;border-radius:8px;background:transparent;border:1px solid rgba(255,183,48,.15);color:#ffb830;font-family:var(--mono);font-size:11px;cursor:pointer">Enable</button>
       </div>
 
-      <div class="map-toolbar">
-        <div class="map-tool-group secondary"></div>
-      </div>
+
       <div id="ruler-output" class="map-ruler-output" style="display:none">Ruler off</div>
       <div class="track-control-card" id="track-control-card">
         <div class="track-control-title">Track Recording</div>
@@ -1974,13 +1999,8 @@ function buildSheetGridLayer(sheet=activeSheet){
   for(let gN=sheet.gN_min;gN<=sheet.gN_max;gN++){const isMajor=gN%majorEvery===0,isMinor=!isMajor&&gN%minorEvery===0;if(!isMajor&&!isMinor)continue;L.polyline(horizontalSamples(gN),{color:'#000',weight:isMajor?1.2:0.8,opacity:isMajor?0.26:0.12,dashArray:isMajor?'':'4 6',interactive:false}).addTo(group);if(isMajor){const w=gridToStdTM(sheet.gE_min,gN,sheet),wp=tmStd_toGeo(w.stdE,w.stdN);L.marker([wp.latDeg,wp.lonDeg],{icon:L.divIcon({className:'grid-label',html:`N${String(gN).padStart(3,'0')}`,iconSize:[40,12],iconAnchor:[-2,6]}),interactive:false}).addTo(group);}}
   return group;
 }
-function syncGridVisibility(){if(!mapReady||!gridLayer)return;if(gridVisible){if(!map.hasLayer(gridLayer))gridLayer.addTo(map);}else if(map.hasLayer(gridLayer))map.removeLayer(gridLayer);updateGridToggleButton();}
+function syncGridVisibility(){if(!mapReady||!gridLayer)return;if(gridVisible){if(!map.hasLayer(gridLayer))gridLayer.addTo(map);}else if(map.hasLayer(gridLayer))map.removeLayer(gridLayer);}
 function toggleGridLines(){gridVisible=!gridVisible;syncGridVisibility();}
-function updateGridToggleButton(){
-  const btn=document.getElementById('btn-grid-toggle');
-  btn?.classList.toggle('active-layer',gridVisible);
-  setMapButtonLabel('btn-grid-toggle',gridVisible?'Grid On':'Grid Off');
-}
 function googleMapsUrl(lat,lon,label=''){return`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lat},${lon}`)}`;}
 function googleMapsDirectionsUrl(originLat,originLon,destinationLat,destinationLon,mode='driving'){return`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(`${originLat},${originLon}`)}&destination=${encodeURIComponent(`${destinationLat},${destinationLon}`)}&travelmode=${encodeURIComponent(mode)}`;}
 function updateGoogleLinks(obj){if(!obj)return;const url=googleMapsUrl(obj.lat||(-obj.latS),obj.lon||obj.lonE,obj.name);const g2c=document.getElementById('g2c-google-link');const c2g=document.getElementById('c2g-google-link');if(g2c)g2c.href=url;if(c2g)c2g.href=url;}
@@ -2387,7 +2407,36 @@ function setLayer(name){
   layers[name].addTo(map);
   ['osm','sat','topo'].forEach(n=>{document.getElementById(`btn-layer-${n}`)?.classList.remove('active-layer');});
   document.getElementById(`btn-layer-${name}`)?.classList.add('active-layer');
+  updateLayerSwitcherUI();
+  closeLayerSwitcher();
 }
+function toggleLayerSwitcher(){
+  const dd=document.getElementById('layer-switcher-dropdown');
+  if(!dd)return;
+  dd.classList.toggle('open');
+}
+function closeLayerSwitcher(){
+  const dd=document.getElementById('layer-switcher-dropdown');
+  if(dd)dd.classList.remove('open');
+}
+function updateLayerSwitcherUI(){
+  ['osm','sat','topo'].forEach(n=>{
+    const item=document.querySelector(`.layer-switcher-item[data-layer="${n}"]`);
+    const check=document.getElementById(`ls-check-${n}`);
+    if(item)item.classList.toggle('active',n===activeLayer);
+    if(check)check.textContent=n===activeLayer?'✓':'';
+  });
+  const gridToggle=document.getElementById('ls-grid-toggle');
+  if(gridToggle)gridToggle.textContent=gridVisible?'On':'Off';
+}
+// Close layer switcher on click outside
+document.addEventListener('click',function(e){
+  const dd=document.getElementById('layer-switcher-dropdown');
+  const btn=document.getElementById('btn-layer-switcher');
+  if(dd&&dd.classList.contains('open')&&!dd.contains(e.target)&&!btn.contains(e.target)){
+    dd.classList.remove('open');
+  }
+});
 function fitSheet(){if(mapReady)map.fitBounds(activeSheet.mapBounds,{padding:[20,20]});}
 function isMapFullscreen(){
   const el=document.getElementById('screen-map');
