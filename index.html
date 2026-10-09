@@ -1916,7 +1916,7 @@ function switchScreen(name){
 }
 
 // ── MAP ──
-let map,mapReady=false,layers={},pins=[],activePin=-1,lastResult=null,userLatLng=null,userMarker=null,geoWatchId=null,rulerMode=false,rulerLine=null,rulerTooltip=null,pointerCircle=null,routes=[],measureFromPin=false,originPin=null,measureLine=null,measureTooltip=null,pinCounter=0,routesVisible=true,routePointLabelsVisible=true,pinNameLabelsVisible=true;
+let map,mapReady=false,layers={},pins=[],activePin=-1,lastResult=null,userLatLng=null,userMarker=null,geoWatchId=null,rulerMode=false,rulerLine=null,rulerTooltip=null,pointerCircle=null,rulerPoints=[],rulerMarkers=[],rulerSegmentLabels=[],rulerPreviewLine=null,rulerPreviewTooltip=null,routes=[],measureFromPin=false,originPin=null,measureLine=null,measureTooltip=null,pinCounter=0,routesVisible=true,routePointLabelsVisible=true,pinNameLabelsVisible=true;
 let sheetRect=null,gridLayer=null,gridVisible=true;
 let navLegLayer=null,navLegMarkers=[];
 const MINUTES_PER_KM_DAY=20,MINUTES_PER_KM_NIGHT=6.6666667;
@@ -1965,7 +1965,7 @@ function initMap(){
     gridLayer=buildSheetGridLayer(activeSheet);
     syncGridVisibility();
     map.on('click',e=>{
-      if(rulerMode)return;
+      if(rulerMode){addRulerPoint(e.latlng);return;}
       const latlng=e.latlng;
       try{
         const matchedSheet=findSheetForGeo(Math.abs(latlng.lat),latlng.lng);
@@ -2982,8 +2982,56 @@ function toggleRuler(){
   btn?.classList.toggle('active-layer',rulerMode);
   const output=document.getElementById('ruler-output');
   output.style.display='block';
-  if(rulerMode){map.getContainer().style.cursor='crosshair';output.textContent=userLatLng?'Ruler active · tap map.':'Ruler · waiting for location.';map.on('mousemove',e=>{if(!rulerMode||!userLatLng)return;const current=e.latlng;const seg=[[userLatLng.lat,userLatLng.lng],[current.lat,current.lng]];if(rulerLine)rulerLine.setLatLngs(seg);else rulerLine=L.polyline(seg,{color:'#00c4ff',weight:3}).addTo(map);if(pointerCircle)pointerCircle.setLatLng(current);else pointerCircle=L.circleMarker(current,{radius:5,color:'#00c9ff',fillColor:'#00c9ff',fillOpacity:0.8}).addTo(map);const km=(map.distance(userLatLng,current)/1000).toFixed(2);if(rulerTooltip)rulerTooltip.setLatLng(current).setContent(`${km} km`);else rulerTooltip=L.tooltip({permanent:true,direction:'right',offset:[12,0],className:'ruler-tooltip'}).setLatLng(current).setContent(`${km} km`).addTo(map);output.textContent=`Distance: ${km} km`;});}
-  else{map.getContainer().style.cursor='';map.off('mousemove');if(rulerLine)map.removeLayer(rulerLine);if(pointerCircle)map.removeLayer(pointerCircle);if(rulerTooltip)map.removeLayer(rulerTooltip);rulerLine=pointerCircle=rulerTooltip=null;output.textContent='Ruler off.';setTimeout(()=>output.style.display='none',2000);}
+  if(rulerMode){
+    map.getContainer().style.cursor='crosshair';
+    output.textContent='Ruler active · click map to add points.';
+    map.on('mousemove',updateRulerPreview);
+  }else{
+    map.getContainer().style.cursor='';
+    map.off('mousemove',updateRulerPreview);
+    clearRulerMeasurements();
+    output.textContent='Ruler off.';
+    setTimeout(()=>{if(!rulerMode)output.style.display='none';},2000);
+  }
+}
+function formatRulerDistance(meters){return meters>=1000?`${(meters/1000).toFixed(2)} km`:`${Math.round(meters)} m`;}
+function addRulerPoint(latlng){
+  const index=rulerPoints.length;
+  let segmentMeters=0;
+  if(index)segmentMeters=map.distance(rulerPoints[index-1].latlng,latlng);
+  const point={latlng,name:`Point ${index+1}`,segmentMeters,totalMeters:(index?rulerPoints[index-1].totalMeters:0)+segmentMeters};
+  rulerPoints.push(point);
+  const marker=L.circleMarker(latlng,{radius:6,color:'#00c4ff',weight:2,fillColor:'#06131a',fillOpacity:1}).addTo(map);
+  marker.bindTooltip(point.name,{permanent:true,direction:'top',offset:[0,-7],className:'ruler-tooltip'});
+  marker.on('click',e=>{L.DomEvent.stopPropagation(e);const name=prompt(`Name for point ${rulerPoints.indexOf(point)+1}`,point.name);if(name===null)return;point.name=name.trim()||`Point ${rulerPoints.indexOf(point)+1}`;marker.setTooltipContent(point.name);});
+  rulerMarkers.push(marker);
+  if(index){
+    const previous=rulerPoints[index-1];
+    const segment=L.polyline([previous.latlng,latlng],{color:'#00c4ff',weight:3,opacity:.9}).addTo(map);
+    rulerLine=segment;
+    const label=L.tooltip({permanent:true,direction:'center',className:'ruler-tooltip'}).setLatLng(L.latLng((previous.latlng.lat+latlng.lat)/2,(previous.latlng.lng+latlng.lng)/2)).setContent(`Segment ${index}: ${formatRulerDistance(segmentMeters)} · Total ${formatRulerDistance(point.totalMeters)}`).addTo(map);
+    rulerSegmentLabels.push({line:segment,label});
+  }
+  const output=document.getElementById('ruler-output');
+  output.textContent=index?`${index} segment${index===1?'':'s'} · Total ${formatRulerDistance(point.totalMeters)}`:`Point 1 set · click map for Point 2`;
+  if(rulerPreviewLine){map.removeLayer(rulerPreviewLine);rulerPreviewLine=null;}
+  if(rulerPreviewTooltip){map.removeLayer(rulerPreviewTooltip);rulerPreviewTooltip=null;}
+}
+function updateRulerPreview(e){
+  if(!rulerMode||!rulerPoints.length)return;
+  const last=rulerPoints[rulerPoints.length-1],latlngs=[last.latlng,e.latlng];
+  const distance=map.distance(last.latlng,e.latlng);
+  if(rulerPreviewLine)rulerPreviewLine.setLatLngs(latlngs);else rulerPreviewLine=L.polyline(latlngs,{color:'#00c4ff',weight:2,dashArray:'5 6',opacity:.65}).addTo(map);
+  if(rulerPreviewTooltip)rulerPreviewTooltip.setLatLng(e.latlng).setContent(formatRulerDistance(distance));
+  else rulerPreviewTooltip=L.tooltip({permanent:true,direction:'right',offset:[10,0],className:'ruler-tooltip'}).setLatLng(e.latlng).setContent(formatRulerDistance(distance)).addTo(map);
+}
+function clearRulerMeasurements(){
+  if(!mapReady)return;
+  rulerMarkers.forEach(marker=>map.removeLayer(marker));
+  rulerSegmentLabels.forEach(item=>{map.removeLayer(item.line);map.removeLayer(item.label);});
+  if(rulerPreviewLine)map.removeLayer(rulerPreviewLine);
+  if(rulerPreviewTooltip)map.removeLayer(rulerPreviewTooltip);
+  rulerMarkers=[];rulerSegmentLabels=[];rulerPoints=[];rulerLine=null;rulerPreviewLine=null;rulerPreviewTooltip=null;
 }
 function togglePinForRoute(id,checked){const pin=pins.find(p=>p.id===id);if(pin)pin.forRoute=checked;}
 function syncRouteLayerVisibility(route){
